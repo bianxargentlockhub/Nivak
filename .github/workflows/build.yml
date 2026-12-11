@@ -1,0 +1,67 @@
+name: Build Nova Mouse Pro APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Gabungkan part lalu ekstrak
+        run: |
+          cat nova_part_*.bin > project.zip
+          unzip -q project.zip
+          ls NOVA_MOUSE_PRO_PROJECT
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip zipalign apksigner aapt
+
+      - name: Download Apktool
+        run: |
+          wget -q https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -O apktool.jar
+          printf '#!/bin/sh\nexec java -jar "$GITHUB_WORKSPACE/apktool.jar" "$@"\n' > apktool
+          chmod +x apktool
+
+      - name: Build decoded project
+        run: |
+          ./apktool b NOVA_MOUSE_PRO_PROJECT/source -o app-unsigned.apk
+
+      - name: Create local debug signing key
+        run: |
+          keytool -genkeypair -v \
+            -keystore nova-debug.jks \
+            -storepass android \
+            -keypass android \
+            -alias nova \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Nova Mouse Pro, OU=Local Build, O=Nova, L=NA, S=NA, C=ID"
+
+      - name: Align and sign APK
+        run: |
+          zipalign -f -p 4 app-unsigned.apk app-aligned.apk
+          apksigner sign --ks nova-debug.jks --ks-pass pass:android \
+            --key-pass pass:android --out Nova-Mouse-Pro.apk app-aligned.apk
+          apksigner verify --verbose Nova-Mouse-Pro.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova-Mouse-Pro-APK
+          path: Nova-Mouse-Pro.apk
+          if-no-files-found: error
