@@ -38,6 +38,11 @@ jobs:
           printf '#!/bin/sh\nexec java -jar "$GITHUB_WORKSPACE/apktool.jar" "$@"\n' > apktool
           chmod +x apktool
 
+      - name: Fix package ID (hex ke desimal)
+        run: |
+          sed -i "s/forcedPackageId: '7f'/forcedPackageId: '127'/" NOVA_MOUSE_PRO_PROJECT/source/apktool.yml
+          grep -n forcedPackageId NOVA_MOUSE_PRO_PROJECT/source/apktool.yml
+
       - name: Build decoded project
         run: |
           ./apktool b NOVA_MOUSE_PRO_PROJECT/source -o app-unsigned.apk
