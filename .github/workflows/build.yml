@@ -17,7 +17,7 @@ jobs:
 
       - name: Gabungkan part lalu ekstrak
         run: |
-          cat nova_part_*.bin > project.zip
+          cat _unchecked_nova_part_00.bin nova_part_01.bin > project.zip
           unzip -q project.zip
           ls NOVA_MOUSE_PRO_PROJECT
 
